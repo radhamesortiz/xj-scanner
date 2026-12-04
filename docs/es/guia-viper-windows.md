@@ -131,3 +131,11 @@ Para grabar un recorrido, el mismo comando sin `--seconds`. Se detiene con **Ctr
 - **Ubicación:** parada contra el espaldar del asiento, sujeta con el cinturón, sin tapar las rejillas.
 - **Primero una prueba de 10 minutos** y revisar que el CSV tenga datos de principio a fin.
 - No leas la pantalla manejando: que maneje otro o revisa parado.
+
+---
+
+## Tablero en español con gráficos
+```
+.venv\Scripts\python pc\xj_tablero.py
+```
+Cada parámetro va en una fila, con el valor actual en grande y un gráfico en vivo. El tiempo corre hacia la derecha y "ahora" queda en el borde derecho. Arriba se elige cuánto tiempo mostrar (30 s a 10 min), y con **Parámetros…** se eligen las filas. **● Grabar** guarda el mismo CSV en `pc\logs`. Para probarlo sin carro, elige **DEMO** como puerto.
