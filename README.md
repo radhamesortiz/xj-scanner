@@ -6,6 +6,8 @@ Three wires go from the diagnostic plug under the hood to a $3 Arduino Nano. The
 
 It was built and tested on one car: a **1994 Jeep Cherokee XJ, 4.0L, engine computer 56030117**. Other 1991–95 Chrysler/Jeep computers of this family (SBEC, OBD1) should be close, but measure your own plug before you connect anything.
 
+**Also works on a 1994 Dodge Viper RT/10.** The PCM answers on the black diagnostic plug in the engine bay through the ignition module, with the same commands. Wiring by wire color, the 31 parameter IDs it answers and a live dashboard: [docs/viper.md](docs/viper.md) (en español: [docs/es/viper-1994-hallazgos.md](docs/es/viper-1994-hallazgos.md), guía para Windows: [docs/es/guia-viper-windows.md](docs/es/guia-viper-windows.md)).
+
 ![Wiring: Nano D10, D11 and GND to cavities 4, 3 and 2 of the diagnostic plug](docs/img/wiring.svg)
 
 ## The easy way
@@ -47,8 +49,10 @@ Wiring, the breadboard layout and troubleshooting are in [docs/](docs/).
 
 | Folder | What |
 |---|---|
-| `arduino/` | The Nano sketch (`xj_bridge`) and a wiring debug sketch (`xj_sniff`) |
+| `arduino/` | The Nano sketch (`xj_bridge`), a wiring debug sketch (`xj_sniff`) and a listen-only sketch (`xj_escucha`) to capture another scan tool's requests |
 | `pc/` | The scanner: `xj_scan.py` (fault codes, live data, logging, actuator tests) |
+| `pc/xj_tablero.py`, `pc/viper_params.py` | Live dashboard with graphs (Spanish UI) and the Viper's parameter list |
+| `windows/` | One-click `.bat` files for Windows (read-only) |
 | `tools/` | Small helpers: summarize a log, sweep every parameter, check the computer's part number |
 | `docs/` | The plug, the wiring, the protocol, every parameter and its scaling, troubleshooting |
 | `.claude/skills/` | Step-by-step playbooks an agent follows with you |

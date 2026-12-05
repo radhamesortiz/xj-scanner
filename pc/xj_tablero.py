@@ -1,7 +1,8 @@
 """Tablero en español: cada parámetro en una fila, con su valor actual en grande y un gráfico
 en vivo donde el tiempo corre hacia la derecha (lo más nuevo queda a la derecha).
 
-    python pc/xj_tablero.py
+    python pc/xj_tablero.py          # eliges puerto y conectas
+    python pc/xj_tablero.py --auto   # conecta al Nano e inicia los datos solo
 
 Usa la misma conexión que xj_scan.py (el Nano por USB, o DEMO para probar sin carro) y graba
 el mismo CSV en pc/logs/. Aquí solo hay lectura: borrar códigos y pruebas de actuadores no
@@ -12,42 +13,16 @@ import collections
 import queue
 import time
 
-from xj_protocol import PARAMS, PARAMS_BY_PID
+import sys
+
+from viper_params import VIPER
+from xj_protocol import PARAMS_BY_PID, find_bridge_port
 from xj_scan import Worker
 
-# Nombre en español y unidad para mostrar. Si un parámetro no está aquí se usa el nombre en inglés.
-NOMBRES = {
-    0x11: ("RPM del motor", "rpm"),
-    0x05: ("Temperatura del motor", "°F"),
-    0x1B: ("Temperatura aire de admisión", "°F"),
-    0x07: ("Sensor del acelerador (TPS)", "V"),
-    0x0B: ("Presión del múltiple (MAP)", "psi"),
-    0x02: ("Sensor de oxígeno (O2)", "V"),
-    0x0A: ("Voltaje de batería", "V"),
-    0x15: ("Avance de encendido", "°"),
-    0x0C: ("Motor de ralentí IAC (objetivo)", "pasos"),
-    0x41: ("Velocidad (revisar escala)", "mph"),
-    0x3B: ("Sistema de combustible", ""),
-    0x0E: ("Ajuste combustible aprendido", "cuentas"),
-    0x08: ("TPS mínimo aprendido", "V"),
-    0x06: ("Voltaje sensor temp. motor", "V"),
-    0x1C: ("Voltaje sensor temp. aire", "V"),
-    0x40: ("Voltaje sensor MAP", "V"),
-    0x0F: ("Presión barométrica", "psi"),
-    0x24: ("Voltaje de carga objetivo", "V"),
-    0x42: ("Estado del O2", ""),
-    0x12: ("Sincronía cigüeñal/árbol", ""),
-    0x09: ("Voltaje sensor de detonación", "V"),
-    0x2D: ("Temperatura ambiente/batería", "°F"),
-    0x45: ("Vacío del múltiple", "psi"),
-}
-
-# Notas cortas que salen debajo del nombre, para no leer mal un número.
-NOTAS = {
-    0x0E: "0 = sin corrección · negativo = quita gasolina",
-    0x41: "en el carro de prueba leía el doble",
-    0x02: "sube y baja = lazo cerrado",
-}
+# Nombre, unidad y nota de cada número, tomados de la lista del Viper (pc/viper_params.py).
+NOMBRES = {pid: (nombre, unidad) for pid, nombre, unidad, _, _ in VIPER}
+NOTAS = {pid: nota for pid, _, _, _, nota in VIPER if nota}
+ORDEN = [pid for pid, *_ in VIPER]
 
 VENTANAS = {"30 s": 30, "1 min": 60, "2 min": 120, "5 min": 300, "10 min": 600}
 COLOR_LINEA = "#1f6fb5"
@@ -166,6 +141,7 @@ def run():
     worker = Worker(events)
     worker.start()
     estado = {"conectado": False, "vivo": False, "grabando": False}
+    auto = [AUTO]  # con --auto: conecta al Nano e inicia los datos solo
 
     # --- barra de arriba ---
     arriba = ttk.Frame(root, padding=6)
@@ -210,10 +186,10 @@ def run():
 
     panel = ttk.LabelFrame(centro, text="Parámetros", padding=6)
     marcas = {}
-    for p in PARAMS:
-        v = tk.BooleanVar(value=p.default_on)
-        marcas[p.pid] = v
-        ttk.Checkbutton(panel, text=nombre_de(p.pid)[0], variable=v,
+    for pid, _, _, encendido, _ in VIPER:
+        v = tk.BooleanVar(value=(pid in SOLO) if SOLO else encendido)
+        marcas[pid] = v
+        ttk.Checkbutton(panel, text=nombre_de(pid)[0], variable=v,
                         command=lambda: armar_filas()).pack(anchor="w")
 
     def mostrar_panel():
@@ -240,7 +216,7 @@ def run():
     filas = {}
 
     def armar_filas():
-        elegidos = [p.pid for p in PARAMS if marcas[p.pid].get()]
+        elegidos = [pid for pid in ORDEN if marcas[pid].get()]
         for pid in list(filas):
             if pid not in elegidos:
                 filas.pop(pid).frame.destroy()
@@ -293,6 +269,11 @@ def run():
                 decir(dato)
             elif tipo == "connected":
                 estado["conectado"] = dato
+                if dato and auto[0]:
+                    auto[0] = False
+                    worker.commands.put(("live", True))
+                    if GRABAR:
+                        worker.commands.put(("log", True))
                 btn_conectar["text"] = "Desconectar" if dato else "Conectar"
                 for b in (btn_vivo, btn_grabar, btn_codigos):
                     b["state"] = "normal" if dato else "disabled"
@@ -332,10 +313,28 @@ def run():
 
     root.protocol("WM_DELETE_WINDOW", al_cerrar)
     decir("1) Elige el puerto (o DEMO)  2) Conectar  3) Iniciar datos  4) Grabar si quieres guardar.")
+    if auto[0]:
+        try:
+            puerto = find_bridge_port()
+        except Exception as e:
+            auto[0] = False
+            decir(f"No encontré el Nano: {e}")
+        else:
+            for opcion in puerto_box["values"]:
+                if opcion.split(" - ")[0] == puerto:
+                    puerto_var.set(opcion)
+            decir("Arranque automático: conectando e iniciando datos…")
+            on_conectar()
     bombear()
     redibujar()
     root.mainloop()
 
+
+AUTO = "--auto" in sys.argv
+GRABAR = "--grabar" in sys.argv  # con --auto: empieza a grabar en cuanto hay datos
+# --solo=11,02,2F  -> abre solo con esos números encendidos (más lecturas por segundo)
+SOLO = next(({int(x, 16) for x in a.split("=", 1)[1].split(",") if x}
+             for a in sys.argv if a.startswith("--solo=")), None)
 
 if __name__ == "__main__":
     run()

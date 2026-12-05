@@ -1,12 +1,12 @@
-# Guía en español: escáner del Viper '94 con la Dell (Windows 10)
+# Guía en español: escáner del Viper '94 con una laptop Windows 10
 
-Paso a paso para dejar la Dell lista, cargar el Nano, cablear el adaptador y hacer la primera lectura del Viper. Todo lo de leer es seguro. Lo que **no** es solo leer (borrar códigos, reiniciar el ajuste aprendido, pruebas de actuadores, fijar el ralentí) se hace solo después de hablarlo.
+Paso a paso para dejar la laptop lista, cargar el Nano, cablear el adaptador y hacer la primera lectura del Viper. Todo lo de leer es seguro. Lo que **no** es solo leer (borrar códigos, reiniciar el ajuste aprendido, pruebas de actuadores, fijar el ralentí) se hace solo después de hablarlo.
 
 Notas del manual y del carro: [viper-1994-hallazgos.md](viper-1994-hallazgos.md).
 
 ---
 
-## Parte 1: preparar la Dell (con internet, una sola vez)
+## Parte 1: preparar la laptop (con internet, una sola vez)
 
 ### 1.1 Python
 1. Baja **Python 3.12 para Windows (64-bit)** de python.org → Downloads.
@@ -18,7 +18,7 @@ Notas del manual y del carro: [viper-1994-hallazgos.md](viper-1994-hallazgos.md)
 2. Instálalo con las opciones por defecto. Si Windows pregunta por instalar controladores, di que sí.
 
 ### 1.3 Driver CH340 (para que Windows reconozca el Nano)
-1. Conecta el Nano a la Dell con el cable USB. La luz del Nano debe encender.
+1. Conecta el Nano a la laptop con el cable USB. La luz del Nano debe encender.
 2. Abre el **Administrador de dispositivos** (clic derecho en el botón Inicio). En **"Puertos (COM y LPT)"** debe salir **"USB-SERIAL CH340 (COMx)"**. Anota el número COM.
 3. Si no aparece, o sale con un signo de advertencia amarillo, instala el driver CH340 del fabricante (WCH, archivo "CH341SER.EXE") y vuelve a conectar el Nano.
 4. Si no aparece nada de nada, prueba otro cable: algunos cables USB solo cargan y no pasan datos.
@@ -125,17 +125,72 @@ Para grabar un recorrido, el mismo comando sin `--seconds`. Se detiene con **Ctr
 
 ---
 
+## Parte 5: escuchar al AutoXray para saber qué número es cada valor
+
+La idea: mientras el AutoXray le pide los valores a la computadora, el Nano **solo escucha** la línea y anota qué número pidió y qué le contestaron. Con las 30 pantallas del AutoXray al lado, cada número queda identificado.
+
+**Se hace después de la Parte 3.1 (medir los cables).** Esa medición confirma que la línea que vamos a escuchar está en ≈0 V.
+
+### 5.1 Cargar el programa de escucha al Nano
+1. Arduino IDE → **File → Open** → `C:\xj-scanner\arduino\xj_escucha\xj_escucha.ino`.
+2. Board **Arduino Nano**, Processor **ATmega328P** o **ATmega328P (Old Bootloader)**, el que funcione con tu Nano, y su puerto **COMx**.
+3. **Upload** → "Done uploading". **Cierra el Arduino IDE.**
+4. Al terminar las pruebas de escucha, vuelve a cargar `xj_bridge.ino` para usar el escáner normal.
+
+### 5.2 Conectar (solo dos cables, y por detrás del conector)
+El AutoXray ocupa el conector, así que el Nano se conecta **por detrás**, con las puntas back probe en los cables del carro:
+
+| Cable del carro (conector negro) | Qué es | Va al Nano |
+|---|---|---|
+| **Rosado/negro (D16)** | transmisión del módulo, ≈0 V con llave ON (es el mismo que el **café** del adaptador) | **D10** |
+| **Negro/tostado (Z12)** | tierra | **GND** |
+| Verde claro/negro (D17) | recepción del módulo | **nada** |
+| Azul oscuro (A21) | **12 V** | ⚠️ **NADA, NUNCA** |
+
+1. **Llave OFF.** AutoXray conectado al conector negro, como siempre.
+2. Punta back probe por detrás en el **rosado/negro** y otra en el **negro/tostado**, sin tocar el azul oscuro.
+3. Antes de unirlas al Nano, **mide con el multímetro**: la del rosado/negro, ≈0 V con la llave ON y sin saltos al girar la llave; la del negro/tostado, continuidad con el negativo de la batería.
+4. Llave OFF. Rosado/negro → fila de **D10**, negro/tostado → fila de **GND**. **D11 queda vacío.**
+
+### 5.3 Escuchar
+Llave ON (o motor encendido, según la prueba). En PowerShell:
+```
+cd C:/xj-scanner
+.venv/Scripts/python tools/escucha.py
+```
+- Debe decir `XJESCUCHA` y `IDLE HIGH%` cerca de 0 ("Línea en bajo en reposo: se ve bien").
+- Ahora usa el AutoXray: toma la instantánea y recorre las 30 pantallas. En la laptop van saliendo líneas como `pedido 14 0A -> C6 = 198`.
+- Cuando termines, **Ctrl + C**: imprime el resumen y el nombre del archivo `pc/logs/escucha_<fecha>.txt`.
+- Guarda ese archivo junto con las fotos de las pantallas del otro escáner de esa misma instantánea, para comparar.
+
+Si no sale ningún byte con el AutoXray hablando: prueba `tools/escucha.py --pullup`, y si sigue sin salir nada, `--normal`.
+
+---
+
 ## Para grabar en marcha
 - **Energía:** tapa cerrada → "No hacer nada"; suspensión → "Nunca"; desactivar la "suspensión selectiva de USB"; pausar las actualizaciones de Windows.
-- **Alimentación:** la batería de la Dell está dañada, así que necesita el cargador de carro de 12 V.
+- **Alimentación:** la laptop bien cargada, o con un cargador de carro de 12 V para recorridos largos.
+- **Cables:** para manejar, alarga los 3 cables con cable de red (CAT5/CAT6), cada señal trenzada con un hilo de tierra, soldado y con termoencogible, pasando por un pasacables del firewall lejos del escape. El Nano va en la cabina. Los jumpers de la protoboard se sueltan con la vibración.
 - **Ubicación:** parada contra el espaldar del asiento, sujeta con el cinturón, sin tapar las rejillas.
 - **Primero una prueba de 10 minutos** y revisar que el CSV tenga datos de principio a fin.
 - No leas la pantalla manejando: que maneje otro o revisa parado.
 
 ---
 
-## Tablero en español con gráficos
-```
-.venv\Scripts\python pc\xj_tablero.py
-```
-Cada parámetro va en una fila, con el valor actual en grande y un gráfico en vivo. El tiempo corre hacia la derecha y "ahora" queda en el borde derecho. Arriba se elige cuánto tiempo mostrar (30 s a 10 min), y con **Parámetros…** se eligen las filas. **● Grabar** guarda el mismo CSV en `pc\logs`. Para probarlo sin carro, elige **DEMO** como puerto.
+## Atajos de un clic (Windows)
+
+En la carpeta [`windows/`](../../windows/) hay archivos `.bat` que corren cada comando sin escribir nada. Todos solo leen:
+
+| Archivo | Qué hace | Nano |
+|---|---|---|
+| 1 ESCUCHA AutoXray | escucha a otro escáner y guarda todo (Parte 5) | ESCUCHA |
+| 2 LEER CODIGOS | códigos y voltaje de batería | BRIDGE |
+| 3 TABLERO | tablero en vivo con los números del Viper; conecta e inicia solo | BRIDGE |
+| 4 GRABAR RECORRIDO | tablero que además graba a CSV; se termina cerrando el tablero | BRIDGE |
+| 5 BARRIDO DE NUMEROS | pregunta todos los números (01–FF) y guarda las respuestas | BRIDGE |
+| 6 ACELERONES | tablero rápido (RPM, O2, TPS, combustible, MAP) que graba | BRIDGE |
+| 7 COPIAR PROGRAMA PCM | copia los 32 KB del programa del PCM a `data/` (~20 min, llave ON, motor apagado) | BRIDGE |
+
+- No hagas clic dentro de la ventana negra mientras trabaja: Windows pausa el programa (el título dice "Seleccionar"). Esc lo reanuda.
+- Para terminar uno que sigue corriendo: Ctrl + C y responde S.
+- Con dos Nanos (uno con `xj_bridge` y otro con `xj_escucha`), conecta **uno a la vez**.
