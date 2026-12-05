@@ -1,101 +1,154 @@
-# Dodge Viper 1994: hallazgos del manual de servicio (sección 8W)
+# Dodge Viper RT/10 1994: leer la computadora con este escáner
 
-Fuente: manual de servicio Dodge Viper 1994 (PDF). Las páginas son las del PDF.
-Lo que dicen los diagramas, más lo que el dueño verificó en el carro. Las mediciones con el escáner todavía están pendientes.
+Lo que se aprendió conectando este escáner (hecho para el Jeep XJ) a un **Dodge Viper RT/10 de 1994**, en orden: el manual, el conector, la primera conexión, qué números contesta la computadora y qué se vio en el motor.
 
-## Hay DOS conectores de diagnóstico
+**Resultado principal: funciona.** La computadora del Viper contesta por el conector de diagnóstico negro del motor, a través del módulo de ignición (ICM), con los mismos comandos que el Jeep.
 
-### 1. Conector "Data Link", NEGRO, de 6 cavidades (PDF p.349, SR 7 / 8W-38)
-El manual dice "right toe box". **En el carro está en el compartimiento del motor, del lado del pasajero, por fuera del toe box.**
+Todo lo medido viene de **un solo carro**. Mide el tuyo antes de conectar nada.
+
+Versión en inglés: [docs/viper.md](../viper.md).
+
+---
+
+## 1. Lo que dice el manual (94 Dodge Viper Service Manual, sección 8W)
+
+### Hay dos conectores de diagnóstico
+
+**Conector NEGRO de 6 cavidades** (8W-38). El manual dice "right toe box"; en el carro de prueba está **en el compartimiento del motor, lado del pasajero**. La carcasa exterior puede verse azul; la cara es negra.
 
 | Circuito | Color | Va a | Qué es |
 |---|---|---|---|
-| D17 | 20LG/BK | Viper Ignition Controller (ICM), cav 26 | DATA LINK RECEIVE (SCI) |
-| D16 | 20PK/BK | ICM, cav 33 | DATA LINK TRANSMIT (SCI) |
-| Z12 | 16BK/TN | Tierra de diagnóstico | Tierra |
-| A21 | 14DB | Ignición START/RUN | **12 V con la llave en ON: PELIGRO** |
+| D17 | 20LG/BK (verde claro/negro) | ICM cav 26 | DATA LINK RECEIVE (SCI) |
+| D16 | 20PK/BK (rosado/negro) | ICM cav 33 | DATA LINK TRANSMIT (SCI) |
+| Z12 | 16BK/TN (negro/tostado) | tierra | tierra |
+| A21 | 14DB (azul oscuro) | ignición START/RUN | **12 V con la llave en ON: PELIGRO** |
 
-- D16 y D17 van trenzados (twisted pair).
-- El manual **no numera** las cavidades de este conector.
-- El dueño verificó en el carro que el conector y los colores coinciden exactamente con el manual.
+- D16 y D17 van trenzados. A la cavidad de 12 V llegan **dos** cables azules.
+- El manual no numera las cavidades. Guíate por los colores, no por números.
 
-### 2. Conector "Data Link", AZUL, en el lado izquierdo del panel de instrumentos (PDF p.353, SR 11 / 8W-42)
-| Circuito | Color | Va a | Qué es |
-|---|---|---|---|
-| D1 | 20VT/BR | PCM cav 26 | BUS CCD (+) |
-| D2 | 20WT/BK | PCM cav 46 | BUS CCD (−) |
-| Z2 | 18BK/LG | Tierra | Tierra |
-| F30 | 16RD | Alimentación (fusible) | **12 V: PELIGRO** |
+**Conector AZUL** en el lado izquierdo del panel (8W-42): bus CCD (D1/D2) directo al PCM, tierra y 12 V (F30). Es otro protocolo; este escáner no lo usa.
 
-## Diferencia importante con el Jeep XJ
-- En el Jeep, la línea SCI del conector va **directo a la computadora SBEC**.
-- En el Viper '94, la línea SCI del conector negro va al **Viper Ignition Controller (ICM)**, no al PCM. El ICM y el PCM se hablan por otro par:
-  - D20 20LG: ICM cav 22, SERIAL COMM TRANSMIT
-  - D21 20PK: ICM cav 31, SERIAL COMM RECEIVE; PCM cav 25
-  - D37: ICM cav 15, SERIAL COMMON
-- El PCM sí sale directo al conector azul, pero por **bus CCD**, que es otro protocolo.
-- Según el manual, el conector de diagnóstico conecta la herramienta DRB con el PCM y con el ICM. No explica si el ICM retransmite los pedidos al PCM.
-- Manual p.14-34: el ICM **no guarda códigos de falla**; solo el PCM.
+### Diferencia con el Jeep
+- En el Jeep la línea SCI va directo a la computadora. **En el Viper va al ICM**, y el ICM habla con el PCM por otro par (D20/D21/D37).
+- En la práctica, **el PCM contesta igual** por el conector negro (ver la sección 3).
+- El ICM no guarda códigos; los guarda el PCM, y los borra solo después de 51 arranques sin que se repita la falla (14-34).
 
-**Pendiente:** confirmar si al hablarle por SCI al conector negro responde el PCM con los mismos comandos que el Jeep. La prueba es que el voltaje de batería salga bien en la primera lectura.
+### Otros datos útiles del manual
+- **Códigos con la llave:** ON-OFF-ON-OFF-ON en menos de 5 s y contar los destellos del check engine; 55 = fin.
+- **Presión de gasolina:** regulador dentro del tanque; ≈55 psi (379 kPa) regulada.
+- **Lazo cerrado en ralentí** (sección 14): con el acelerador cerrado, después de **134 s** del arranque y con más de **140 °F**, la computadora alterna **14 s en lazo cerrado y 11 s en abierto**, una y otra vez.
+- **Sensores de temperatura:** el de la computadora va en la cruceta de agua detrás del múltiple de admisión y también controla los abanicos; el "sending unit" del tablero (cable violeta/amarillo) solo mueve la aguja.
+- **O2:** uno por múltiple, con calentador. Señal izquierda K41 (18BK/DG) a la cavidad **41** del PCM; derecha K241 (18LG/RD) a la cavidad **23**. Los dos cables blancos son el calentador (5–7 Ω).
+- **Lista de la DRB "State Display Sensors"** (14-36): MAP Volts, Baro, MAP, TPS, Min TPS, Add Adap-L+/R+, Mult Adap-L+/R+ (L/R = Lean/Rich, no izquierdo/derecho), O2L, O2R, Inj Width, Cool, Intake, Volt Sense, IAC, RPM, Target RPM, Total Advance, Car Speed, Theft.
+- **Códigos que aparecieron en el carro de prueba:** 22 = sensor de temperatura con voltaje alto/bajo; 35 = circuitos del relé del abanico; 51/52 = O2 pegado en pobre/rico, ajuste aditivo en el límite.
 
-## Leer códigos sin escáner (manual p.14-34)
-Girar la llave ON-OFF-ON-OFF-ON en menos de 5 segundos y contar los destellos del check engine. Una pausa corta separa los dos dígitos de un código y una pausa larga separa un código del siguiente. El 55 significa fin.
+---
 
-## Presión de gasolina (manual sección 14)
-El regulador va dentro del tanque, en el módulo de la bomba. Presión regulada ≈379 kPa (55 psi). El riel tiene puerto de prueba.
+## 2. Adaptador y medición antes de conectar
 
-## Pinout del ICM (PDF p.394, SR 52 / 8W-83), conector negro de 34 vías
-- 5, 8: Z12 power ground
-- 15: D37 serial common
-- 22: D20 serial comm transmit
-- 26: D17 data link receive
-- 30: K7 salida de 8 V
-- 31: D21 serial comm receive
-- 32: A21 ignición START/RUN (12 V)
-- 33: D16 data link transmit
-- 34: Z11 signal ground
+Se usó un adaptador comercial **Chrysler 6 pines → OBD2**, cortado del lado OBD2. Con el adaptador puesto y la **llave en OFF**, continuidad de cada cable del adaptador al cable del carro, con puntas back probe por detrás del conector:
 
-## Comparación con el conector del Jeep ([connector.md](../connector.md))
-| Función | Jeep XJ '94 (medido) | Viper '94 (manual) | Nano |
-|---|---|---|---|
-| Recepción del módulo, ≈5 V con llave ON | cav 3, verde | D17, verde claro/negro | D11 |
-| Transmisión del módulo, ≈0 V con llave ON | cav 4, rosado | D16, rosado/negro | D10 |
-| Tierra | cav 2, negro/blanco | Z12, negro/tostado | GND |
-| 12 V conmutado: NUNCA | cav 6, negro/blanco | A21, azul oscuro | nada |
+| Cable del adaptador | Cable del carro | Va al Nano |
+|---|---|---|
+| Negro | negro/tostado (Z12, tierra) | **GND** |
+| Rojo | verde claro/negro (D17) | **D11** |
+| Café | rosado/negro (D16) | **D10** |
+| **Naranja** | **azul (A21, 12 V)** | ⚠️ **nada, tapado** |
+| Amarillo | ninguno | nada |
 
-## Adaptador MOTOKU, Chrysler 6 pines → OBD2 (cortado)
+Los colores del adaptador dependen de la marca: **mide el tuyo**.
 
-### Mapa medido con continuidad
-Mirando el adaptador de frente, con las palas hacia uno y la pestaña arriba, encima del 1:
+**Voltajes por detrás del conector, llave ON, motor apagado:** azul 11.9 V; rosado 0 V (sin saltar al girar la llave); negro 0 V; verde 5 V. Igual que el Jeep. Sin resistencias.
+
+---
+
+## 3. Primera conexión
+
+Con `xj_bridge` en el Nano y "2 LEER CODIGOS" (o `xj_scan.py --cli auto --codes`):
 
 ```
-  [pestaña]
- 1 negro    3 café    5 naranja
- 2 (nada)   4 rojo    6 amarillo
+PCM transmit line idle check: IDLE HIGH% 0  ->  line idles LOW: looks right for OBD1 with the key ON
+PCM is talking. Battery 12.25 V, byte order: normal
+Fault codes: 10 5D 5C 1F FE E6  checksum OK
 ```
 
-El verde sobra: no está conectado a ninguna pala. Amarillo y naranja no están unidos entre sí.
+- Lógica invertida (OBD1), orden de bytes normal.
+- El código `1F` (temperatura del motor, voltaje alto) era porque el sensor estaba desconectado en ese momento; desapareció al conectarlo.
 
-### Equivalencia con la numeración del repo / video
-El repo numera mirando el conector del carro (hembra), así que las filas quedan intercambiadas: nuestra posición 2 es su 1.
+---
 
-| Adaptador | Cable | # del repo | En el Jeep era | Se espera en el Viper |
-|---|---|---|---|---|
-| 1 | negro | 2 | tierra | tierra → GND |
-| 2 | (sin cable) | 1 | vacía | — |
-| 3 | café | 4 | transmisión del PCM, ≈0 V | → D10 |
-| 4 | rojo | 3 | recepción del PCM, ≈5 V | → D11 |
-| 5 | naranja | 6 | **12 V** | **nunca** |
-| 6 | amarillo | 5 | vacía | — |
+## 4. Qué números contesta la computadora del Viper
 
-**Es lo que se espera, no lo medido.** Antes de conectar nada hay que confirmarlo con voltaje en el carro, con la llave en ON.
+Barrido de todos los números (`tools/pid_sweep.py`, llave ON): **contestan 31, todos entre 01 y 5F**; del 60 al FF no contesta ninguno.
 
-## Estado del carro (según el dueño)
-- Con el motor caliente, el ralentí oscila entre 900 y 1200 RPM y hay olor a gasolina. En frío no pasa. Sin códigos de falla.
-- PCM programado por Dan Cragin (DC Performance) para inyectores de GTS (Gen 2) de 270 cc y headers. Ninguno de los dos está instalado. No hay copia del programa original.
-- Con los inyectores de 270 cc instalados, el carro quemó negro y mojó las bujías en unos 10 minutos. Se volvió a los originales. Lleva unas 1000 millas así.
-- Presión de gasolina medida: 55 psi (dentro de lo que pide el manual).
+Para nombrarlos se comparó con un escáner comercial (AutoXray EZLink) en el mismo carro. **El AutoXray muestra sus 30 pantallas en el orden ascendente de los números SCI**, así que el orden basta para identificarlos:
 
-### Primera lectura a hacer
-Con los inyectores originales y el motor caliente: grabar 2–3 minutos en ralentí. Lo importante: RPM, pasos del IAC, TPS, temperatura del motor, MAP, los dos O2 y el ajuste de combustible (corto y largo). Después, una vuelta corta grabando, como referencia del "antes".
+| AutoXray | Pantalla | Número SCI | Seguridad |
+|---|---|---|---|
+| 01 | O2 Bank1 | `02` | confirmado |
+| 02 / 03 | Coolant Temp / Sensor | `05` / `06` | confirmado |
+| 04 / 05 | Throttle / Min Throttle | `07` / `08` | confirmado |
+| 06 | Battery | `0A` | confirmado (multímetro) |
+| 07 | MAP | `0B` | confirmado |
+| 08 | AIS (IAC) | `0C` | confirmado |
+| 09 | Adapt Fuel #1 | `0D` | por el orden |
+| 10 | Adapt Factor #1 | `0E` | por el orden |
+| 11 | Baro | `0F` | confirmado |
+| 12 | Engine Speed | `11` | confirmado |
+| 13–15 | F1/F2/F3 Start Count | `13`, `1E`, `1F` | por el orden |
+| 16 | Module Advance | `15` | confirmado |
+| 17 / 18 | Charge Temp / Sensor | `1B` / `1C` | confirmado |
+| 19 | O2 Bank2 | `2F` | confirmado (se mueve como O2, responde al acelerar) |
+| 20 | Adapt Factor #2 | `31` | por el orden |
+| 21 | Adapt Fuel #2 | `36` | por el orden |
+| 22 / 23 | MAP Sensor V / Vehicle Speed | `40` / `41` | confirmado |
+| 24 | O2 Bank1 estado | `42` | confirmado |
+| 25 | Vacuum | `45` | confirmado |
+| 26 | Throttle Open % | `46` | por el orden |
+| 27 | Total Advance | `47` | por el orden |
+| 28 | O2 Bank2 estado | `48` | confirmado (mismo comportamiento que `42`) |
+| 29 | Injector PW #1 | `10` | confirmado como cantidad de combustible (sube al acelerar); falta la escala en ms |
+| 30 | Fuel Sensor | `22` | probable, por descarte |
+| — | no sale en el AutoXray | `27` | en el Jeep, antirrobo |
+
+- Las escalas del Jeep sirven para O2, temperaturas, TPS, MAP, baro, batería, RPM e IAC.
+- **Faltan las escalas** de `0D`, `0E`, `31`, `36`, `10` y `46`.
+- Los nombres del tablero salen de [`pc/viper_params.py`](../../pc/viper_params.py): para cambiar un nombre, se edita solo ese archivo.
+
+### La lectura del O2 está comprobada
+Con el multímetro por detrás del conector del PCM (cavidad 41, O2 izquierdo):
+
+| Situación | Escáner | Multímetro |
+|---|---|---|
+| Llave ON, motor apagado | 0.55 V | ≈0.55 V |
+| Ralentí caliente | 0.04 V | 0.064 V |
+
+Truco: para saber que una punta back probe hace contacto, el valor debe **cambiar al girar la llave**. Si no cambia, no está tocando el metal.
+
+---
+
+## 5. Lo que se vio en el motor (carro de prueba)
+
+El carro de prueba tiene una **calibración modificada del PCM**, hecha para inyectores más grandes, con los **inyectores originales** puestos. Los datos de abajo son de ese carro y no son lo normal de un Viper.
+
+**Calentamiento en ralentí** (100 → 189 °F, 13 min):
+- RPM 704–800 estable; IAC entre 0 y 2 pasos todo el tiempo; MAP 5.6 → 6.6 psi.
+- **Los dos O2 entre 0.00 y 0.14 V (LEAN) todo el tiempo.**
+- Cantidad de combustible (`10`) entre 22 y 25, sin reaccionar a los O2; `0D`, `0E`, `31`, `36` en 0.
+
+**Acelerones** (2.2 lecturas/s): en cada uno, `10` salta de ~23 a 92–139 y **los dos O2 suben** (banco 1 hasta 0.96 V, banco 2 hasta 0.88 V); al soltar vuelven a ~0.04 V. **Los O2 funcionan; la mezcla en ralentí caliente es pobre de verdad** y la computadora no la corrige.
+
+Pendiente: buscar fugas de vacío, ver si los ajustes aprendidos cambian después de manejar, y copiar el programa del PCM (`tools/romcheck.py --dump`, comando 15, solo lectura; sin probar todavía a través del ICM).
+
+---
+
+## 6. Herramientas agregadas para el Viper
+
+| Qué | Para qué |
+|---|---|
+| [`pc/viper_params.py`](../../pc/viper_params.py) | Los 31 números del Viper con nombre en español |
+| [`pc/xj_tablero.py`](../../pc/xj_tablero.py) | Tablero en vivo con gráficos. `--auto` conecta e inicia solo; `--grabar` graba; `--solo=11,02,2F` muestra solo esos números (más lecturas por segundo) |
+| [`arduino/xj_escucha`](../../arduino/xj_escucha/xj_escucha.ino) + [`tools/escucha.py`](../../tools/escucha.py) | Un segundo Nano que **solo escucha** la línea mientras otro escáner (AutoXray, DRB) habla con la computadora, para ver qué números pide y qué le contestan |
+| [`windows/`](../../windows/) | Archivos de un clic para Windows (leer códigos, tablero, grabar, barrido, acelerones, copiar el programa). Solo leen |
+
+Guía paso a paso para Windows: [guia-viper-windows.md](guia-viper-windows.md).
