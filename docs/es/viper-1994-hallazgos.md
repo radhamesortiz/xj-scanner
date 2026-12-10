@@ -144,7 +144,7 @@ Pendiente: buscar fugas de vacío, ver si los ajustes aprendidos cambian despué
 
 ## 5b. Fotos del AutoXray EZLink: seis capturas completas
 
-El AutoXray toma una foto de los 30 valores en un mismo instante y luego los muestra uno por uno en pantallas numeradas. Todas las fotos son del 2026-07-17, cerca de las 6 pm: casi cinco meses antes de cambiar el termostato, los dos sensores de temperatura y los O2, y antes de cambiar la batería. Se fotografiaron las 30 pantallas en seis momentos distintos, poniendo una foto del motor o del tablero entre una captura y otra como corte. Para revisar que cada captura sea de un solo instante se usa esta suma: **MAP + vacío = barómetro**. Cuadró en todas, menos en la parte final de la 6.
+El AutoXray toma una foto de los 30 valores en un mismo instante y luego los muestra uno por uno en pantallas numeradas. Todas las fotos son del 2026-07-17, entre las 6:01 pm (foto del tacómetro, antes de C1) y las 6:24 pm (foto del tablero, antes de C6): casi cinco meses antes de cambiar el termostato, los dos sensores de temperatura y los O2, y antes de cambiar la batería. Se fotografiaron las 30 pantallas en seis momentos distintos, poniendo una foto del motor o del tablero entre una captura y otra como corte. Para revisar que cada captura sea de un solo instante se usa esta suma: **MAP + vacío = barómetro**. Cuadró en todas, menos en la parte final de la 6.
 
 | # | Pantalla | C1 frío | C2 | C3 | C4 | C5 | C6 (01–08) | C6 (10–30) |
 |---|---|---|---|---|---|---|---|---|
