@@ -144,7 +144,7 @@ Pendiente: buscar fugas de vacío, ver si los ajustes aprendidos cambian despué
 
 ## 5b. Fotos del AutoXray EZLink: seis capturas completas
 
-El AutoXray toma una foto de los 30 valores en un mismo instante y luego los muestra uno por uno en pantallas numeradas. Se fotografiaron las 30 pantallas en seis momentos distintos, poniendo una foto del motor o del tablero entre una captura y otra como corte. Para revisar que cada captura sea de un solo instante se usa esta suma: **MAP + vacío = barómetro**. Cuadró en todas, menos en la parte final de la 6.
+El AutoXray toma una foto de los 30 valores en un mismo instante y luego los muestra uno por uno en pantallas numeradas. Todas las fotos son del 2026-07-17, cerca de las 6 pm: casi cinco meses antes de cambiar el termostato, los dos sensores de temperatura y los O2, y antes de cambiar la batería. Se fotografiaron las 30 pantallas en seis momentos distintos, poniendo una foto del motor o del tablero entre una captura y otra como corte. Para revisar que cada captura sea de un solo instante se usa esta suma: **MAP + vacío = barómetro**. Cuadró en todas, menos en la parte final de la 6.
 
 | # | Pantalla | C1 frío | C2 | C3 | C4 | C5 | C6 (01–08) | C6 (10–30) |
 |---|---|---|---|---|---|---|---|---|
@@ -182,9 +182,9 @@ Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 d
 ### Lo que muestran (observado, sin confirmar)
 
 1. **Las pantallas 24 y 28 (Rich/Lean) no siguen el voltaje del O2.** En C2 el banco 1 marcaba 0.62 V y la pantalla decía Lean. En C3 el banco 1 marcaba 0.17 V y decía Rich. En C5 el banco 2 marcaba 0.70 V y decía Lean. Parece un estado interno del PCM, quizás hacia dónde corrige. Los PIDs 42 y 48 siguen como "estado" en el tablero, sin interpretarlos.
-2. **Cuando se tomaron estas fotos, el PCM sí corregía la mezcla.** Adapt Factor #1 iba de 2.4 a 6.4 % y el #2 de 2.5 a 4.2 %, y bajan a RPM altas. En nuestras grabaciones del 2026-12-05 los candidatos 0E y 31 marcaron 0 todo el tiempo. Una explicación posible es que al cambiar la batería se borró la memoria de lo aprendido, y todavía no ha vuelto a aprender. Se comprobará en la prueba de carretera.
+2. **Cuando se tomaron estas fotos, el PCM sí corregía la mezcla.** Adapt Factor #1 iba de 2.4 a 6.4 % y el #2 de 2.5 a 4.2 %, y bajan a RPM altas. En nuestras grabaciones del 2026-12-05 los candidatos 0E y 31 marcaron 0 todo el tiempo. Como las fotos son de julio y desde entonces se cambió la batería, es probable que se haya borrado la memoria de lo aprendido y todavía no haya vuelto a aprender. Se comprobará en la prueba de carretera.
 3. **El ralentí caliente de estas fotos era de 1248–1312 rpm**, frente a 704–800 en nuestra grabación después de cambiar termostato y sensores.
-4. **Pulso del inyector (pantalla 29) contra nuestro PID 10, solo como estimado.** AutoXray: 1.8–1.9 ms en ralentí caliente. Nuestro crudo en ralentí caliente: 22–25. Eso da unos **0.08 ms por unidad**, y con esa escala los 92–139 de los acelerones serían 7–11 ms. Las condiciones no son idénticas (las RPM eran distintas), así que **el tablero sigue mostrando el número crudo** hasta confirmarlo en la prueba de carretera.
+4. **Pulso del inyector (pantalla 29) contra nuestro PID 10, solo como estimado.** AutoXray: 1.8–1.9 ms en ralentí caliente. Nuestro crudo en ralentí caliente: 22–25. Eso da unos **0.08 ms por unidad**, y con esa escala los 92–139 de los acelerones serían 7–11 ms. Las condiciones no son idénticas (otra fecha, otros sensores y otras RPM), así que **el tablero sigue mostrando el número crudo** hasta confirmarlo en la prueba de carretera.
 5. Fuel Sensor (pantalla 30) siempre marcó 0.00 V, Adapt Fuel #1 y #2 siempre 0 µs, y la velocidad siempre 0 (el carro estaba parado).
 
 ## 6. Herramientas agregadas para el Viper
