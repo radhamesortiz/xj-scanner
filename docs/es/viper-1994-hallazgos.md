@@ -179,7 +179,7 @@ El AutoXray toma una foto de los 30 valores en un mismo instante y luego los mue
 
 Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 da 6.1 + 25.0 = 31.1, así que lo más probable es que las pantallas 01–08 y 10–30 de ese corte vengan de dos capturas seguidas (la pantalla 09 dio 0 µs, como en todas). Por eso no se mezclan.
 
-Horas: C1 (91 °F) a las 6:02 pm y C2 (188.6 °F) a las 6:12 pm, así que **la temperatura subió unos 97 °F en 10 min**. El 2026-12-05, con el termostato nuevo, subió de 100 a 189 °F en 14 min de ralentí. Un termostato abierto normalmente alarga el calentamiento, así que esto no cuadra del todo; puede ser el calor del día o el sensor viejo. Queda sin conclusión. Las bajadas de 188.6 a 176 °F y la vuelta a 187 °F son el abanico, que según el dueño entra justo en ~190 °F.
+Horas: C1 (91 °F) a las 6:02 pm y C2 (188.6 °F) a las 6:12 pm, así que **la temperatura subió unos 97 °F en 10 min**. El 2026-12-05, con el termostato nuevo, subió de 100 a 189 °F en 14 min de ralentí. Un termostato abierto normalmente alarga el calentamiento, así que esto no cuadra del todo; según el dueño se explica por el calor y el sol de julio (parqueo techado pero al aire libre, frente al taller bajo techo del 2026-12-05). Las bajadas de 188.6 a 176 °F y la vuelta a 187 °F son el abanico, que según el dueño entra justo en ~190 °F.
 
 ### Lo que muestran (observado, sin confirmar)
 
