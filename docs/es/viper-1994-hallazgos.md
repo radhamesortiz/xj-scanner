@@ -156,7 +156,7 @@ El AutoXray toma una foto de los 30 valores en un mismo instante y luego los mue
 | 06 | Batería (V) | 14.2 | 14.9 | 14.4 | 14.5 | 14.3 | 14.2 | — |
 | 07 | MAP (inHg) | 11.8 | 8.7 | 8.5 | 8.7 | 5.6 | 6.1 | — |
 | 08 | AIS (pasos) | 2 | 0 | 2 | 0 | 9 | 25 | — |
-| 09 | Adapt Fuel #1 (µs) | 0 | 0 | 0 | 0 | 0 | — | (sin foto) |
+| 09 | Adapt Fuel #1 (µs) | 0 | 0 | 0 | 0 | 0 | — | 0 |
 | 10 | Adapt Factor #1 (%) | 0.0 | 5.8 | 6.4 | 6.4 | 2.8 | — | 2.4 |
 | 11 | Barómetro (inHg) | 29.8 | 29.8 | 29.8 | 29.8 | 29.8 | — | 29.8 |
 | 12 | RPM | 864 | 1248 | 1312 | 1280 | 2592 | — | ~3360 (1.er dígito tapado) |
@@ -177,7 +177,7 @@ El AutoXray toma una foto de los 30 valores en un mismo instante y luego los mue
 | 29 | Injector PW #1 (ms) | 2.6 | 1.9 | 1.8 | 1.9 | 1.6 | — | 1.6 |
 | 30 | Fuel Sensor (V) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | — | 0.00 |
 
-Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 da 6.1 + 25.0 = 31.1, así que lo más probable es que las pantallas 01–08 y 10–30 de ese corte vengan de dos capturas seguidas (falta la foto de la pantalla 09). Por eso no se mezclan.
+Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 da 6.1 + 25.0 = 31.1, así que lo más probable es que las pantallas 01–08 y 10–30 de ese corte vengan de dos capturas seguidas (la pantalla 09 dio 0 µs, como en todas). Por eso no se mezclan.
 
 ### Lo que muestran (observado, sin confirmar)
 
