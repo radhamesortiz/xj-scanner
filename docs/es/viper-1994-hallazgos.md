@@ -107,12 +107,12 @@ Para nombrarlos se comparó con un escáner comercial (AutoXray EZLink) en el mi
 | 26 | Throttle Open % | `46` | por el orden |
 | 27 | Total Advance | `47` | por el orden |
 | 28 | O2 Bank2 estado | `48` | confirmado (mismo comportamiento que `42`) |
-| 29 | Injector PW #1 | `10` | confirmado como cantidad de combustible (sube al acelerar); falta la escala en ms |
-| 30 | Fuel Sensor | `22` | probable, por descarte |
-| — | no sale en el AutoXray | `27` | en el Jeep, antirrobo |
+| 29 | Injector PW #1 (ms) | `10` | confirmado como pulso del inyector (sube al acelerar); falta la escala crudo → ms |
+| 30 | Fuel Sensor (V) | `22` | confirmado: en voltios, siempre 0 en el AutoXray y en el escáner |
+| — | no sale en el AutoXray | `27` | en el Jeep, antirrobo; solo leído con motor apagado (0), falta verlo con el motor encendido |
 
 - Las escalas del Jeep sirven para O2, temperaturas, TPS, MAP, baro, batería, RPM e IAC.
-- **Faltan las escalas** de `0D`, `0E`, `31`, `36`, `10` y `46`.
+- **Faltan las escalas** de `0D`, `0E`, `31`, `36`, `10` (a ms) y `46`. Para sacarlas hace falta el AutoXray y el escáner **en el mismo momento**.
 - Los nombres del tablero salen de [`pc/viper_params.py`](../../pc/viper_params.py): para cambiar un nombre, se edita solo ese archivo.
 
 ### La lectura del O2 está comprobada

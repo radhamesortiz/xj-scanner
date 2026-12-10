@@ -54,9 +54,9 @@ A commercial AutoXray EZLink on the same car shows its 30 screens **in ascending
 | 25 | Vacuum | `45` | confirmed |
 | 26 / 27 | Throttle open % / total advance | `46` / `47` | by order |
 | 28 | O2 Bank2 state | `48` | confirmed |
-| 29 | Injector PW #1 | `10` | fuel quantity (jumps on throttle); ms scale unknown |
-| 30 | Fuel sensor | `22` | likely |
-| — | not shown by AutoXray | `27` | theft (Jeep) |
+| 29 | Injector PW #1 (ms) | `10` | injector pulse (jumps on throttle); raw → ms scale unknown |
+| 30 | Fuel sensor (V) | `22` | volts; always 0 on both tools |
+| — | not shown by AutoXray | `27` | theft (Jeep); only read engine off (0) |
 
 The Jeep scalings fit O2, temperatures, TPS, MAP, baro, battery, RPM and IAC. Still unknown: the scales of `0D`, `0E`, `31`, `36`, `10`, `46`.
 
