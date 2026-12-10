@@ -22,7 +22,7 @@ _POR_IDENTIFICAR = [
     Param(0x0E, "PID 0E", "raw", _crudo, False),       # en el Jeep es el ajuste aprendido; aquí da 0
     Param(0x0D, "PID 0D", "raw", _crudo, False),
     Param(0x10, "PID 10", "raw", _crudo, False),
-    Param(0x22, "PID 22", "V", volts, False),          # AutoXray 30 "Fuel Sensor", en voltios, siempre 0
+    Param(0x22, "PID 22", "raw", _crudo, False),       # AutoXray 30 "Fuel Sensor" (V); escala sin confirmar
     Param(0x46, "PID 46", "raw", _crudo, False),
 ]
 for _p in _POR_IDENTIFICAR:
@@ -47,7 +47,7 @@ VIPER = [
     (0x0D, "Adapt Fuel #1? (0D)", "crudo", True, "AutoXray 09, por el orden; falta escala"),
     (0x0E, "Adapt Factor #1? (0E)", "crudo", True, "AutoXray 10, por el orden; falta escala (AutoXray daba +5.8 %)"),
     (0x10, "Pulso inyector 1 (10)", "crudo", True, "AutoXray 29, en ms; falta la escala crudo -> ms"),
-    (0x22, "Fuel Sensor (22)", "V", True, "AutoXray 30, en voltios; siempre 0 en este carro"),
+    (0x22, "Fuel Sensor (22)", "crudo", True, "AutoXray 30 (en V); escala sin confirmar"),
     (0x31, "Adapt Factor #2? (31)", "crudo", True, "AutoXray 20, por el orden; falta escala (AutoXray daba +4.0 %)"),
     (0x36, "Adapt Fuel #2? (36)", "crudo", True, "AutoXray 21, por el orden; falta escala"),
     (0x08, "TPS mínimo aprendido", "V", False, ""),
