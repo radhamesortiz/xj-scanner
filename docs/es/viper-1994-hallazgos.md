@@ -142,6 +142,51 @@ Pendiente: buscar fugas de vacío, ver si los ajustes aprendidos cambian despué
 
 ---
 
+## 5b. Fotos del AutoXray EZLink: seis capturas completas
+
+El AutoXray toma una foto de los 30 valores en un mismo instante y luego los muestra uno por uno en pantallas numeradas. Se fotografiaron las 30 pantallas en seis momentos distintos, poniendo una foto del motor o del tablero entre una captura y otra como corte. Para revisar que cada captura sea de un solo instante se usa esta suma: **MAP + vacío = barómetro**. Cuadró en todas, menos en la parte final de la 6.
+
+| # | Pantalla | C1 frío | C2 | C3 | C4 | C5 | C6 (01–08) | C6 (10–30) |
+|---|---|---|---|---|---|---|---|---|
+| 01 | O2 Bank 1 (V) | 0.09 | 0.62 | 0.17 | 0.05 | 0.07 | 0.03 | — |
+| 02 | Coolant (°F) | 91.4 | 188.6 | 176.0 | 176.0 | 179.6 | 186.8 | — |
+| 03 | Coolant Sensor (V) | 2.0 | 2.6 | 2.8 | 2.8 | 2.7 | 2.6 | — |
+| 04 | TPS (V) | 0.8 | 0.8 | 0.8 | 0.8 | 0.9 | 1.0 | — |
+| 05 | Min TPS (V) | 0.8 | 0.8 | 0.8 | 0.8 | 0.9 | 0.9 | — |
+| 06 | Batería (V) | 14.2 | 14.9 | 14.4 | 14.5 | 14.3 | 14.2 | — |
+| 07 | MAP (inHg) | 11.8 | 8.7 | 8.5 | 8.7 | 5.6 | 6.1 | — |
+| 08 | AIS (pasos) | 2 | 0 | 2 | 0 | 9 | 25 | — |
+| 09 | Adapt Fuel #1 (µs) | 0 | 0 | 0 | 0 | 0 | — | (sin foto) |
+| 10 | Adapt Factor #1 (%) | 0.0 | 5.8 | 6.4 | 6.4 | 2.8 | — | 2.4 |
+| 11 | Barómetro (inHg) | 29.8 | 29.8 | 29.8 | 29.8 | 29.8 | — | 29.8 |
+| 12 | RPM | 864 | 1248 | 1312 | 1280 | 2592 | — | ~3360 (1.er dígito tapado) |
+| 13–15 | Arranques desde falla F1/F2/F3 | 0/0/0 | 0/0/0 | 0/0/0 | 0/0/0 | 0/—/0 | — | 0/0/0 |
+| 16 | Module Advance (°) | 12.5 | 24.0 | 25.5 | 24.5 | 48.0 | — | 45.5 |
+| 17 | Charge Temp (°F) | 91.4 | 89.6 | 96.8 | 98.6 | 100.4 | — | 100.4 |
+| 18 | Charge Temp Sens (V) | 2.1 | 2.1 | 1.9 | 1.8 | 1.7 | — | 1.8 |
+| 19 | O2 Bank 2 (V) | 0.09 | 0.13 | 0.29 | 0.05 | 0.70 | — | 0.03 |
+| 20 | Adapt Factor #2 (%) | 0.0 | 4.0 | 4.2 | 4.2 | 3.5 | — | 2.5 |
+| 21 | Adapt Fuel #2 (µs) | 0 | 0 | 0 | 0 | 0 | — | 0 |
+| 22 | MAP Sensor (V) | 1.8 | 1.3 | 1.3 | 1.3 | 0.9 | — | 0.7 o 1.7 (tapado) |
+| 23 | Velocidad (MPH) | 0 | 0 | 0 | 0 | 0 | — | 0 |
+| 24 | O2 Bank 1 | Lean | Lean | Rich | Lean | Lean | — | Lean |
+| 25 | Vacío (inHg) | 17.9 | 21.1 | 21.5 | 21.2 | 24.2 | — | 25.0 |
+| 26 | Throttle Open (% WOT) | 0 | 0 | 0 | 0 | 1 | — | 3 |
+| 27 | Total Advance (°) | 10.0 | 24.5 | 26.0 | 26.0 | 48.0 | — | 46.5 |
+| 28 | O2 Bank 2 | Lean | Lean | Rich | Lean | Lean | — | Lean |
+| 29 | Injector PW #1 (ms) | 2.6 | 1.9 | 1.8 | 1.9 | 1.6 | — | 1.6 |
+| 30 | Fuel Sensor (V) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | — | 0.00 |
+
+Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 da 6.1 + 25.0 = 31.1, así que lo más probable es que las pantallas 01–08 y 10–30 de ese corte vengan de dos capturas seguidas (falta la foto de la pantalla 09). Por eso no se mezclan.
+
+### Lo que muestran (observado, sin confirmar)
+
+1. **Las pantallas 24 y 28 (Rich/Lean) no siguen el voltaje del O2.** En C2 el banco 1 marcaba 0.62 V y la pantalla decía Lean. En C3 el banco 1 marcaba 0.17 V y decía Rich. En C5 el banco 2 marcaba 0.70 V y decía Lean. Parece un estado interno del PCM, quizás hacia dónde corrige. Los PIDs 42 y 48 siguen como "estado" en el tablero, sin interpretarlos.
+2. **Cuando se tomaron estas fotos, el PCM sí corregía la mezcla.** Adapt Factor #1 iba de 2.4 a 6.4 % y el #2 de 2.5 a 4.2 %, y bajan a RPM altas. En nuestras grabaciones del 2026-12-05 los candidatos 0E y 31 marcaron 0 todo el tiempo. Una explicación posible es que al cambiar la batería se borró la memoria de lo aprendido, y todavía no ha vuelto a aprender. Se comprobará en la prueba de carretera.
+3. **El ralentí caliente de estas fotos era de 1248–1312 rpm**, frente a 704–800 en nuestra grabación después de cambiar termostato y sensores.
+4. **Pulso del inyector (pantalla 29) contra nuestro PID 10, solo como estimado.** AutoXray: 1.8–1.9 ms en ralentí caliente. Nuestro crudo en ralentí caliente: 22–25. Eso da unos **0.08 ms por unidad**, y con esa escala los 92–139 de los acelerones serían 7–11 ms. Las condiciones no son idénticas (las RPM eran distintas), así que **el tablero sigue mostrando el número crudo** hasta confirmarlo en la prueba de carretera.
+5. Fuel Sensor (pantalla 30) siempre marcó 0.00 V, Adapt Fuel #1 y #2 siempre 0 µs, y la velocidad siempre 0 (el carro estaba parado).
+
 ## 6. Herramientas agregadas para el Viper
 
 | Qué | Para qué |
