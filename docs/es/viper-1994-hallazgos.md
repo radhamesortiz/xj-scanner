@@ -179,6 +179,8 @@ El AutoXray toma una foto de los 30 valores en un mismo instante y luego los mue
 
 Comprobación MAP + vacío: C1 29.7, C2 29.8, C3 30.0, C4 29.9, C5 29.8. En C6 da 6.1 + 25.0 = 31.1, así que lo más probable es que las pantallas 01–08 y 10–30 de ese corte vengan de dos capturas seguidas (la pantalla 09 dio 0 µs, como en todas). Por eso no se mezclan.
 
+Horas: C1 (91 °F) a las 6:02 pm y C2 (188.6 °F) a las 6:12 pm, así que **la temperatura subió unos 97 °F en 10 min**. El 2026-12-05, con el termostato nuevo, subió de 100 a 189 °F en 14 min de ralentí. Un termostato abierto normalmente alarga el calentamiento, así que esto no cuadra del todo; puede ser el calor del día o el sensor viejo. Queda sin conclusión.
+
 ### Lo que muestran (observado, sin confirmar)
 
 1. **Las pantallas 24 y 28 (Rich/Lean) no siguen el voltaje del O2.** En C2 el banco 1 marcaba 0.62 V y la pantalla decía Lean. En C3 el banco 1 marcaba 0.17 V y decía Rich. En C5 el banco 2 marcaba 0.70 V y decía Lean. Parece un estado interno del PCM, quizás hacia dónde corrige. Los PIDs 42 y 48 siguen como "estado" en el tablero, sin interpretarlos.
