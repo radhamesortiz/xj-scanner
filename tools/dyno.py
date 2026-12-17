@@ -201,6 +201,59 @@ def imprimir_mezcla(r):
         print("  (mas alto = mas combustible; a plena carga deberia subir y sostenerse)")
 
 
+def svg_dyno(series, xr, yr, titulo, ytitulo, archivo):
+    """Dibuja un grafico de lineas en SVG puro (sin matplotlib) y lo guarda como HTML."""
+    W, H, L, R, T, B = 940, 560, 95, 30, 70, 82
+    (x0, x1), (y0, y1) = xr, yr
+    def X(v): return L + (v - x0) / (x1 - x0) * (W - L - R)
+    def Y(v): return H - B - (v - y0) / (y1 - y0) * (H - T - B)
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="Arial,sans-serif">',
+         f'<rect width="{W}" height="{H}" fill="white"/>',
+         f'<text x="{W//2}" y="36" font-size="25" font-weight="bold" text-anchor="middle">{titulo}</text>']
+    for k in range(6):
+        val = y0 + (y1 - y0) * k / 5; yy = Y(val)
+        s.append(f'<line x1="{L}" y1="{yy:.1f}" x2="{W-R}" y2="{yy:.1f}" stroke="#e2e2e2"/>')
+        s.append(f'<text x="{L-10}" y="{yy+5:.1f}" font-size="17" text-anchor="end">{round(val)}</text>')
+    xv = int(math.ceil(x0 / 500.0) * 500)
+    while xv <= x1:
+        xx = X(xv)
+        s.append(f'<line x1="{xx:.1f}" y1="{T}" x2="{xx:.1f}" y2="{H-B}" stroke="#e2e2e2"/>')
+        s.append(f'<text x="{xx:.1f}" y="{H-B+26}" font-size="17" text-anchor="middle">{xv}</text>')
+        xv += 500
+    s.append(f'<text x="{W//2}" y="{H-14}" font-size="19" text-anchor="middle">RPM</text>')
+    s.append(f'<text x="26" y="{H//2}" font-size="19" text-anchor="middle" transform="rotate(-90 26 {H//2})">{ytitulo}</text>')
+    lx, ly = L + 14, T + 8
+    for i, (label, color, pts) in enumerate(series):
+        pts = sorted((r, v) for r, v in pts if v == v)
+        if not pts: continue
+        d = " ".join(("M" if j == 0 else "L") + f"{X(r):.1f} {Y(v):.1f}" for j, (r, v) in enumerate(pts))
+        s.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="3.5"/>')
+        for r, v in pts:
+            s.append(f'<circle cx="{X(r):.1f}" cy="{Y(v):.1f}" r="4" fill="{color}"/>')
+        yy = ly + i * 26
+        s.append(f'<rect x="{lx}" y="{yy}" width="26" height="12" fill="{color}"/>')
+        s.append(f'<text x="{lx+34}" y="{yy+11}" font-size="17">{label}</text>')
+    s.append('</svg>')
+    html = (f'<!doctype html><meta charset="utf-8"><title>{titulo}</title>'
+            f'<body style="margin:0;background:#fff;text-align:center">{"".join(s)}</body>')
+    open(archivo, "w", encoding="utf-8").write(html)
+    return archivo
+
+
+def abrir_en_navegador(path):
+    try:
+        import os
+        if sys.platform.startswith("win"):
+            os.startfile(path)  # abre en el navegador por defecto en Windows
+    except Exception:
+        pass
+
+
+def ruta_grafico(log):
+    base = log[:-4] if log.lower().endswith(".csv") else log
+    return base + "_dyno.html"
+
+
 def main():
     p = argparse.ArgumentParser(description="Dyno virtual del Viper desde un log de aceleron")
     p.add_argument("log", help="CSV grabado (pc/logs/xj_XXXX.csv)")
@@ -215,6 +268,8 @@ def main():
     p.add_argument("--pendiente", type=float, default=0.0, help="pendiente de la via en %% (+subida)")
     p.add_argument("--ventana", type=float, default=1.0, help="ventana de suavizado en segundos")
     p.add_argument("--salida", help="guardar la curva en este CSV")
+    p.add_argument("--grafico", help="guardar la grafica (HTML) en esta ruta; por defecto al lado del log")
+    p.add_argument("--sin-grafico", action="store_true", help="no generar ni abrir la grafica")
     args = p.parse_args()
 
     print(f"Masa {args.masa:.0f} kg (ef. {args.masa*FACTOR_ROT:.0f}), Cd {CD}, area {AREA_M2} m2, "
@@ -242,6 +297,15 @@ def main():
         for et, r in zip(etiquetas, rs):
             print(f"\n[{et}] {r['path']}")
             imprimir_mezcla(r)
+        if not args.sin_grafico:
+            colores = ["#e8700a", "#1f6fb4", "#2a9d3a", "#9b1fb4"]
+            serie_hp = [(f"HP {et}", colores[i % 4], [(b, hp) for b, hp, _ in rs[i]["filas"]])
+                        for i, et in enumerate(etiquetas)]
+            ymax = max(hp for r in rs for _, hp, _ in r["filas"]) * 1.1
+            out = args.grafico or ruta_grafico(args.log).replace("_dyno.html", "_comparacion.html")
+            svg_dyno(serie_hp, (2000, 5250), (0, ymax), "Dyno: comparacion de jalones (HP vs RPM)", "HP al cigueñal", out)
+            print(f"\nGrafica: {out}")
+            abrir_en_navegador(out)
         return
 
     # --- Modo normal: un solo jalon ---
@@ -257,6 +321,15 @@ def main():
     print("\nEsto es un ESTIMADO (±10-15%). Si sale muy por debajo de fabrica, la mezcla")
     print("pobre le esta quitando potencia. Repite 2-3 acelerones y compara.\n")
     imprimir_mezcla(r)
+
+    if not args.sin_grafico:
+        ymax = max(max(hp for _, hp, _ in r["filas"]), max(tq for _, _, tq in r["filas"])) * 1.1
+        series = [("HP", "#e8700a", [(b, hp) for b, hp, _ in r["filas"]]),
+                  ("Torque (lb-ft)", "#1f6fb4", [(b, tq) for b, _, tq in r["filas"]])]
+        out = args.grafico or ruta_grafico(args.log)
+        svg_dyno(series, (2000, 5250), (0, ymax), "Dyno virtual — HP y Torque vs RPM", "HP / Torque (lb-ft)", out)
+        print(f"Grafica: {out}")
+        abrir_en_navegador(out)
 
     if args.salida:
         with open(args.salida, "w", newline="", encoding="utf-8") as f:
