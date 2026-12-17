@@ -111,24 +111,11 @@ def elegir_ventana(t, rpm, mph, tps, args):
     return sel
 
 
-def main():
-    p = argparse.ArgumentParser(description="Dyno virtual del Viper desde un log de aceleron")
-    p.add_argument("log", help="CSV grabado (pc/logs/xj_XXXX.csv)")
-    p.add_argument("--inicio", type=float, help="segundo donde empieza el aceleron")
-    p.add_argument("--fin", type=float, help="segundo donde termina")
-    p.add_argument("--vel-min", type=float, help="arrancar el analisis desde esta velocidad (mph), p.ej. 40 en 4ta")
-    p.add_argument("--vel-max", type=float, help="terminar el analisis en esta velocidad (mph)")
-    p.add_argument("--marcha", type=int, help="si NO hay velocidad: marcha usada (1-6) para sacarla del RPM")
-    p.add_argument("--escala-vel", type=float, default=1.0, help="multiplica la MPH del log (0.5 si reporta media-milla)")
-    p.add_argument("--masa", type=float, default=MASA_KG, help="masa total kg (carro+conductor+combustible)")
-    p.add_argument("--pendiente", type=float, default=0.0, help="pendiente de la via en %% (+subida)")
-    p.add_argument("--ventana", type=float, default=1.0, help="ventana de suavizado en segundos")
-    p.add_argument("--salida", help="guardar la curva en este CSV")
-    args = p.parse_args()
-
-    t, rpm, mph, tps, o2, iny = leer(args.log)
+def analizar(path, args):
+    """Procesa un log de aceleron y devuelve la curva y el resumen de mezcla."""
+    t, rpm, mph, tps, o2, iny = leer(path)
     sel = elegir_ventana(t, rpm, mph, tps, args)
-    # Acotar por velocidad si se pidio (p.ej. "en 4ta desde 40 mph").
+    # Acotar por velocidad si se pidio (p.ej. "desde 40 mph").
     if args.vel_min is not None or args.vel_max is not None:
         vmph = mph * args.escala_vel
         if args.vel_min is not None:
@@ -136,7 +123,7 @@ def main():
         if args.vel_max is not None:
             sel &= np.nan_to_num(vmph, nan=1e9) <= args.vel_max
     if sel.sum() < 4:
-        sys.exit("No encontre un aceleron claro. Usa --inicio y --fin para marcarlo a mano.")
+        sys.exit(f"{path}: no encontre un aceleron claro. Usa --inicio y --fin para marcarlo a mano.")
     idx = np.where(sel)[0]
     t0, t1 = t[idx[0]], t[idx[-1]]
 
@@ -144,13 +131,13 @@ def main():
     usa_medida = np.isfinite(mph[sel]).sum() >= max(3, 0.5 * sel.sum()) and args.marcha is None
     if usa_medida:
         v = mph * args.escala_vel * MPH_A_MS
-        fuente_v = f"velocidad medida (sensor output shaft, escala {args.escala_vel})"
+        fuente_v = f"velocidad medida (output shaft, escala {args.escala_vel})"
     else:
         if args.marcha not in RELS_MARCHA:
-            sys.exit("No hay velocidad en el log. Pasa --marcha 3 (o la que usaste) para calcularla del RPM.")
+            sys.exit(f"{path}: no hay velocidad. Pasa --marcha 3 (o la que usaste) para sacarla del RPM.")
         rel = RELS_MARCHA[args.marcha] * FINAL_DRIVE
         v = (rpm / 60.0) * CIRC_GOMA_M / rel
-        fuente_v = f"RPM en {args.marcha}ra (rel {RELS_MARCHA[args.marcha]} x final {FINAL_DRIVE}, goma {CIRC_GOMA_M} m)"
+        fuente_v = f"RPM en {args.marcha}ra (rel {RELS_MARCHA[args.marcha]} x final {FINAL_DRIVE})"
 
     masa_ef = args.masa * FACTOR_ROT
     sin_g = math.sin(math.atan(args.pendiente / 100.0))
@@ -162,13 +149,9 @@ def main():
         v_s, a = pendiente_local(t, v, i, args.ventana)
         if not np.isfinite(a) or v_s <= 0:
             continue
-        f_inercia = masa_ef * a
-        f_aero    = 0.5 * RHO_AIRE * CD * AREA_M2 * v_s * v_s
-        f_rod     = CRR * args.masa * G
-        f_grade   = args.masa * G * sin_g
-        f_total   = f_inercia + f_aero + f_rod + f_grade
-        p_rueda   = f_total * v_s
-        p_cig     = p_rueda / (1.0 - PERDIDA_TRANS)
+        f_total = (masa_ef * a + 0.5 * RHO_AIRE * CD * AREA_M2 * v_s * v_s
+                   + CRR * args.masa * G + args.masa * G * sin_g)
+        p_cig = (f_total * v_s) / (1.0 - PERDIDA_TRANS)
         if p_cig <= 0:
             continue
         hp = p_cig * W_A_HP
@@ -176,7 +159,7 @@ def main():
         curva.append((rpm[i], v_s, hp, tq_nm * NM_A_LBFT))
 
     if len(curva) < 3:
-        sys.exit("Muy pocos puntos utiles. Prueba una marcha mas larga o marca --inicio/--fin.")
+        sys.exit(f"{path}: muy pocos puntos utiles. Prueba una marcha mas larga o marca --inicio/--fin.")
     curva.sort()
     arr = np.array(curva)  # rpm, v, hp, tq
 
@@ -185,36 +168,24 @@ def main():
     for rpm_i, v_i, hp_i, tq_i in curva:
         b = int(round(rpm_i / 250.0) * 250)
         bandas.setdefault(b, []).append((hp_i, tq_i))
-    filas_curva = []
-    for b in sorted(bandas):
-        hps = [x[0] for x in bandas[b]]
-        tqs = [x[1] for x in bandas[b]]
-        filas_curva.append((b, float(np.median(hps)), float(np.median(tqs))))
+    filas_curva = [(b, float(np.median([x[0] for x in bandas[b]])),
+                    float(np.median([x[1] for x in bandas[b]]))) for b in sorted(bandas)]
 
     i_hp = int(np.argmax(arr[:, 2]))
     i_tq = int(np.argmax(arr[:, 3]))
+    return {
+        "path": path, "t0": t0, "t1": t1, "n": int(sel.sum()), "fuente_v": fuente_v,
+        "masa_ef": masa_ef, "filas": filas_curva,
+        "pico_hp": (arr[i_hp, 2], arr[i_hp, 0]), "pico_tq": (arr[i_tq, 3], arr[i_tq, 0]),
+        "o2": o2[idx][np.isfinite(o2[idx])], "iny": iny[idx][np.isfinite(iny[idx])],
+    }
 
-    print(f"\n=== Dyno virtual — {args.log}")
-    print(f"Aceleron usado: {t0:.1f}s a {t1:.1f}s  ({sel.sum()} muestras)")
-    print(f"Velocidad: {fuente_v}")
-    print(f"Masa {args.masa:.0f} kg (ef. {masa_ef:.0f}), Cd {CD}, area {AREA_M2} m2, "
-          f"rho {RHO_AIRE}, Crr {CRR}, perdida trans {PERDIDA_TRANS*100:.0f}%, pendiente {args.pendiente}%")
-    print(f"\nPICO HP:     {arr[i_hp,2]:5.0f} hp  a {arr[i_hp,0]:.0f} rpm")
-    print(f"PICO TORQUE: {arr[i_tq,3]:5.0f} lb-ft a {arr[i_tq,0]:.0f} rpm")
-    print("De fabrica el RT/10 '94: ~400 hp y 450-465 lb-ft (referencia, no medido aqui).")
 
-    print("\n  rpm    hp   lb-ft")
-    for b, hp, tq in filas_curva:
-        print(f"{b:5d} {hp:5.0f}  {tq:5.0f}")
-
-    print("\nEsto es un ESTIMADO (±10-15%). Si sale muy por debajo de fabrica, la mezcla")
-    print("pobre le esta quitando potencia. Repite 2-3 acelerones y compara.")
-
-    # --- Mezcla durante el jalon (O2 e inyector), si estan en el log ---
-    o2s  = o2[idx][np.isfinite(o2[idx])]
-    inys = iny[idx][np.isfinite(iny[idx])]
-    if o2s.size or inys.size:
-        print("\n--- Mezcla durante el jalon (a fondo = carga alta) ---")
+def imprimir_mezcla(r):
+    o2s, inys = r["o2"], r["iny"]
+    if not (o2s.size or inys.size):
+        return
+    print("--- Mezcla durante el jalon (a fondo = carga alta) ---")
     if o2s.size:
         rico = 100.0 * np.mean(o2s > 0.45)
         print(f"O2 arriba: min {o2s.min():.2f} V, prom {o2s.mean():.2f} V, max {o2s.max():.2f} V "
@@ -222,18 +193,76 @@ def main():
         if o2s.mean() < 0.35:
             print("  -> A fondo el O2 se queda BAJO (pobre). Confirma que le falta combustible en carga.")
         elif rico > 70:
-            print("  -> A fondo el O2 se mantiene alto (rico), que es lo normal a plena carga.")
+            print("  -> A fondo el O2 se mantiene alto (rico), lo normal a plena carga.")
         else:
             print("  -> El O2 oscila; a plena carga uno esperaria que se quede rico (alto).")
     if inys.size:
         print(f"Inyector (crudo 0x10): min {inys.min():.0f}, prom {inys.mean():.0f}, max {inys.max():.0f}")
         print("  (mas alto = mas combustible; a plena carga deberia subir y sostenerse)")
 
+
+def main():
+    p = argparse.ArgumentParser(description="Dyno virtual del Viper desde un log de aceleron")
+    p.add_argument("log", help="CSV grabado (pc/logs/xj_XXXX.csv)")
+    p.add_argument("--vs", nargs="+", default=[], help="otro(s) CSV para comparar (p.ej. el jalon en 4ta)")
+    p.add_argument("--inicio", type=float, help="segundo donde empieza el aceleron")
+    p.add_argument("--fin", type=float, help="segundo donde termina")
+    p.add_argument("--vel-min", type=float, help="arrancar el analisis desde esta velocidad (mph)")
+    p.add_argument("--vel-max", type=float, help="terminar el analisis en esta velocidad (mph)")
+    p.add_argument("--marcha", type=int, help="si NO hay velocidad: marcha usada (1-6) para sacarla del RPM")
+    p.add_argument("--escala-vel", type=float, default=1.0, help="multiplica la MPH del log (0.5 si reporta media-milla)")
+    p.add_argument("--masa", type=float, default=MASA_KG, help="masa total kg (carro+conductor+combustible)")
+    p.add_argument("--pendiente", type=float, default=0.0, help="pendiente de la via en %% (+subida)")
+    p.add_argument("--ventana", type=float, default=1.0, help="ventana de suavizado en segundos")
+    p.add_argument("--salida", help="guardar la curva en este CSV")
+    args = p.parse_args()
+
+    print(f"Masa {args.masa:.0f} kg (ef. {args.masa*FACTOR_ROT:.0f}), Cd {CD}, area {AREA_M2} m2, "
+          f"rho {RHO_AIRE}, Crr {CRR}, perdida trans {PERDIDA_TRANS*100:.0f}%, pendiente {args.pendiente}%")
+    print("De fabrica el RT/10 '94: ~400 hp y 450-465 lb-ft (referencia, no medido aqui).")
+
+    if args.vs:
+        # --- Modo comparacion: dos o mas jalones lado a lado ---
+        rs = [analizar(pth, args) for pth in [args.log] + args.vs]
+        etiquetas = [chr(ord("A") + i) for i in range(len(rs))]
+        print("\n=== Comparacion de jalones ===")
+        for et, r in zip(etiquetas, rs):
+            print(f"  {et}: {r['path']}  ({r['t0']:.1f}-{r['t1']:.1f}s, {r['n']} muestras, {r['fuente_v']})")
+            print(f"     pico {r['pico_hp'][0]:.0f} hp a {r['pico_hp'][1]:.0f} rpm, "
+                  f"{r['pico_tq'][0]:.0f} lb-ft a {r['pico_tq'][1]:.0f} rpm")
+        # Tabla combinada de HP por banda de rpm.
+        todas = sorted({b for r in rs for b, _, _ in r["filas"]})
+        hp_de = [{b: hp for b, hp, _ in r["filas"]} for r in rs]
+        print("\n  rpm " + " ".join(f"hp({et})" for et in etiquetas))
+        for b in todas:
+            celdas = " ".join(f"{hp_de[i].get(b, float('nan')):6.0f}" if b in hp_de[i] else "     ." for i in range(len(rs)))
+            print(f"{b:5d} {celdas}")
+        print("\nSi las curvas de A y B se parecen, el metodo es confiable (la marcha no")
+        print("deberia cambiar la potencia). Si una sale mas baja, mira su mezcla abajo.")
+        for et, r in zip(etiquetas, rs):
+            print(f"\n[{et}] {r['path']}")
+            imprimir_mezcla(r)
+        return
+
+    # --- Modo normal: un solo jalon ---
+    r = analizar(args.log, args)
+    print(f"\n=== Dyno virtual — {r['path']}")
+    print(f"Aceleron usado: {r['t0']:.1f}s a {r['t1']:.1f}s  ({r['n']} muestras)")
+    print(f"Velocidad: {r['fuente_v']}")
+    print(f"\nPICO HP:     {r['pico_hp'][0]:5.0f} hp  a {r['pico_hp'][1]:.0f} rpm")
+    print(f"PICO TORQUE: {r['pico_tq'][0]:5.0f} lb-ft a {r['pico_tq'][1]:.0f} rpm")
+    print("\n  rpm    hp   lb-ft")
+    for b, hp, tq in r["filas"]:
+        print(f"{b:5d} {hp:5.0f}  {tq:5.0f}")
+    print("\nEsto es un ESTIMADO (±10-15%). Si sale muy por debajo de fabrica, la mezcla")
+    print("pobre le esta quitando potencia. Repite 2-3 acelerones y compara.\n")
+    imprimir_mezcla(r)
+
     if args.salida:
         with open(args.salida, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["rpm", "hp_cig", "torque_lbft"])
-            for b, hp, tq in filas_curva:
+            for b, hp, tq in r["filas"]:
                 w.writerow([b, round(hp, 1), round(tq, 1)])
         print(f"\nCurva guardada en {args.salida}")
 
