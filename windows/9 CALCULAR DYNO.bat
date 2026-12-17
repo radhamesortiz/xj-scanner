@@ -15,7 +15,7 @@ if not defined ULTIMO (
 )
 echo Usando el log mas reciente: %ULTIMO%
 echo.
-.venv\Scripts\python tools\dyno.py "%ULTIMO%" --vel-min 40
+.venv\Scripts\python tools\dyno.py "%ULTIMO%"
 echo.
 echo Si el aceleron no se detecto bien, abre el CSV, mira entre que segundos fue,
 echo y corre:  .venv\Scripts\python tools\dyno.py "%ULTIMO%" --inicio X --fin Y

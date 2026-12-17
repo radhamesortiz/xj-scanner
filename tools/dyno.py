@@ -11,10 +11,15 @@ Uso:
 
 Cómo hacer el acelerón (para que salga bien):
   - Carretera PLANA y recta, sin viento fuerte.
-  - Una sola marcha (3ra es ideal: el jalón dura más y da más puntos).
-  - A FONDO (full) desde bajas (~1500-2000) hasta altas (~5000) sin soltar.
-  - Grabando con "6 ACELERONES" o "4 GRABAR RECORRIDO" (ambos registran RPM;
-    en carretera el sensor de velocidad del output shaft da la MPH real).
+  - La MARCHA se elige por SEGURIDAD, no por fisica: el dyno da la misma curva
+    en cualquier marcha (lee el RPM directo; potencia = fuerza x velocidad).
+    3ra es el punto dulce (llegas al pico a ~145 km/h y el jalon dura lo
+    suficiente); 2da si quieres quedarte por debajo de ~115 km/h (haz 2-3).
+    En marcha corta acelera mas fuerte -> el calculo sale MAS preciso.
+  - A FONDO (full) desde bajas (~2000) hasta altas (~5000) sin soltar.
+  - Grabando con "8 JALON PARA DYNO" (registra RPM, velocidad, TPS, MAP, y
+    ademas inyector y O2 para confirmar la mezcla bajo carga). En carretera el
+    sensor de velocidad del output shaft da la MPH real sin importar la marcha.
 
 El resultado es un ESTIMADO (±10-15%), no un dyno real. La pendiente de la
 via, el viento y los supuestos de aerodinamica meten error.
@@ -27,16 +32,17 @@ import sys
 
 import numpy as np
 
-# ---- Datos del Dodge Viper RT/10 1994 (confirmados). Ajustables por bandera. ----
-# Peso en vacio 3,476 lb = 1,577 kg (Edmunds/KBB). Default incluye ~75 kg de conductor.
-MASA_KG       = 1650.0   # 1577 kg en vacio + ~75 kg conductor/combustible
+# ---- Datos del Dodge Viper RT/10 1994 (confirmados en el manual de servicio). ----
+# Manual de servicio '94: Weight 3,280 lb (1,488 kg). Default: + ~80 kg del conductor.
+# Ajusta con --masa si vas con pasajero o tanque lleno (cada 3% de peso ~ 3% de potencia).
+MASA_KG       = 1570.0   # 1488 kg (manual) + ~80 kg conductor
 FACTOR_ROT    = 1.08     # masa efectiva extra por inercia rotante (ruedas, ejes)
 CD            = 0.50     # coeficiente aerodinamico del roadster RT/10
 AREA_M2       = 1.90     # area frontal aprox
 RHO_AIRE      = 1.16     # densidad del aire en clima caliente (~30 C)
 CRR           = 0.015    # resistencia a la rodadura
 PERDIDA_TRANS = 0.15     # perdida de la transmision (manual RWD) -> cigueñal
-# Para el modo RPM (si no hay velocidad): T56 '94 + Dana 44 + goma trasera 335/35ZR17
+# Manual de servicio '94: caja T56, Dana 44 final 3.07:1, goma trasera P335/35ZR17.
 RELS_MARCHA   = {1: 2.66, 2: 1.78, 3: 1.30, 4: 1.00, 5: 0.74, 6: 0.50}
 FINAL_DRIVE   = 3.07
 CIRC_GOMA_M   = 2.093    # circunferencia de la goma trasera P335/35ZR17 (~0.333 m de radio)
@@ -50,6 +56,8 @@ COL_T   = "elapsed_s"
 COL_RPM = "Engine speed (rpm)"
 COL_MPH = "Vehicle speed (mph)"
 COL_TPS = "Throttle position sensor (V)"
+COL_O2  = "Upstream O2 sensor (V)"
+COL_INY = "Fuel command (0x10) (raw)"
 
 
 def leer(path):
@@ -59,11 +67,12 @@ def leer(path):
     def num(r, k):
         try: return float(r.get(k, ""))
         except (TypeError, ValueError): return math.nan
+    def col(nombre):
+        return (np.array([num(r, nombre) for r in filas])
+                if nombre in filas[0] else np.full(len(filas), math.nan))
     t   = np.array([num(r, COL_T) for r in filas])
     rpm = np.array([num(r, COL_RPM) for r in filas])
-    mph = np.array([num(r, COL_MPH) for r in filas]) if COL_MPH in filas[0] else np.full(len(filas), math.nan)
-    tps = np.array([num(r, COL_TPS) for r in filas]) if COL_TPS in filas[0] else np.full(len(filas), math.nan)
-    return t, rpm, mph, tps
+    return t, rpm, col(COL_MPH), col(COL_TPS), col(COL_O2), col(COL_INY)
 
 
 def pendiente_local(t, y, i, ventana):
@@ -113,11 +122,11 @@ def main():
     p.add_argument("--escala-vel", type=float, default=1.0, help="multiplica la MPH del log (0.5 si reporta media-milla)")
     p.add_argument("--masa", type=float, default=MASA_KG, help="masa total kg (carro+conductor+combustible)")
     p.add_argument("--pendiente", type=float, default=0.0, help="pendiente de la via en %% (+subida)")
-    p.add_argument("--ventana", type=float, default=0.8, help="ventana de suavizado en segundos")
+    p.add_argument("--ventana", type=float, default=1.0, help="ventana de suavizado en segundos")
     p.add_argument("--salida", help="guardar la curva en este CSV")
     args = p.parse_args()
 
-    t, rpm, mph, tps = leer(args.log)
+    t, rpm, mph, tps, o2, iny = leer(args.log)
     sel = elegir_ventana(t, rpm, mph, tps, args)
     # Acotar por velocidad si se pidio (p.ej. "en 4ta desde 40 mph").
     if args.vel_min is not None or args.vel_max is not None:
@@ -200,6 +209,25 @@ def main():
 
     print("\nEsto es un ESTIMADO (±10-15%). Si sale muy por debajo de fabrica, la mezcla")
     print("pobre le esta quitando potencia. Repite 2-3 acelerones y compara.")
+
+    # --- Mezcla durante el jalon (O2 e inyector), si estan en el log ---
+    o2s  = o2[idx][np.isfinite(o2[idx])]
+    inys = iny[idx][np.isfinite(iny[idx])]
+    if o2s.size or inys.size:
+        print("\n--- Mezcla durante el jalon (a fondo = carga alta) ---")
+    if o2s.size:
+        rico = 100.0 * np.mean(o2s > 0.45)
+        print(f"O2 arriba: min {o2s.min():.2f} V, prom {o2s.mean():.2f} V, max {o2s.max():.2f} V "
+              f"({rico:.0f}% del tiempo rico)")
+        if o2s.mean() < 0.35:
+            print("  -> A fondo el O2 se queda BAJO (pobre). Confirma que le falta combustible en carga.")
+        elif rico > 70:
+            print("  -> A fondo el O2 se mantiene alto (rico), que es lo normal a plena carga.")
+        else:
+            print("  -> El O2 oscila; a plena carga uno esperaria que se quede rico (alto).")
+    if inys.size:
+        print(f"Inyector (crudo 0x10): min {inys.min():.0f}, prom {inys.mean():.0f}, max {inys.max():.0f}")
+        print("  (mas alto = mas combustible; a plena carga deberia subir y sostenerse)")
 
     if args.salida:
         with open(args.salida, "w", newline="", encoding="utf-8") as f:
