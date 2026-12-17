@@ -194,3 +194,19 @@ En la carpeta [`windows/`](../../windows/) hay archivos `.bat` que corren cada c
 - No hagas clic dentro de la ventana negra mientras trabaja: Windows pausa el programa (el título dice "Seleccionar"). Esc lo reanuda.
 - Para terminar uno que sigue corriendo: Ctrl + C y responde S.
 - Con dos Nanos (uno con `xj_bridge` y otro con `xj_escucha`), conecta **uno a la vez**.
+
+
+## Estimar torque y HP (dyno virtual)
+
+No sale del avance (el avance no mide potencia). Sale de la fisica: con el peso del carro y
+que tan rapido acelera, se calcula la fuerza, y potencia = fuerza x velocidad. Es un ESTIMADO
+(+-10-15%). El sensor de velocidad del Viper esta en el output shaft, asi que la velocidad
+grabada es la real de la via sin importar la marcha.
+
+Datos de fabrica usados (RT/10 '94): peso en vacio ~1577 kg; caja T56 2.66/1.78/1.30/1.00/0.74/0.50;
+diferencial 3.07; goma trasera P335/35ZR17; ~400 hp y ~450-465 lb-ft de fabrica.
+
+El jalon (con cuidado): carretera plana y recta, 4ta (1:1), desde ~40 mph a fondo hasta ~5000 rpm.
+Graba con "8 JALON PARA DYNO" (RPM + velocidad + TPS + MAP). Luego "9 CALCULAR DYNO" saca la curva.
+A mano: `.venv\Scripts\python tools\dyno.py pc\logs\xj_<fecha>.csv --vel-min 40`
+(sin columna de velocidad, usa `--marcha 4`). Si el motor esta sano, cerca de ~400 hp.
