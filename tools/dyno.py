@@ -17,9 +17,9 @@ Cómo hacer el acelerón (para que salga bien):
     suficiente); 2da si quieres quedarte por debajo de ~115 km/h (haz 2-3).
     En marcha corta acelera mas fuerte -> el calculo sale MAS preciso.
   - A FONDO (full) desde bajas (~2000) hasta altas (~5000) sin soltar.
-  - Grabando con "8 JALON PARA DYNO" (registra RPM, velocidad, TPS, MAP, y
-    ademas inyector y O2 para confirmar la mezcla bajo carga). En carretera el
-    sensor de velocidad del output shaft da la MPH real sin importar la marcha.
+  - Grabando con "8 JALON PARA DYNO" (registra RPM, velocidad, TPS, MAP y O2;
+    el O2 confirma la mezcla bajo carga). En carretera el sensor de velocidad
+    del output shaft da la MPH real sin importar la marcha.
 
 El resultado es un ESTIMADO (±10-15%), no un dyno real. La pendiente de la
 via, el viento y los supuestos de aerodinamica meten error.
@@ -182,23 +182,22 @@ def analizar(path, args):
 
 
 def imprimir_mezcla(r):
-    o2s, inys = r["o2"], r["iny"]
-    if not (o2s.size or inys.size):
+    # El O2 (0x02) es la unica senal de mezcla util en este carro. OJO: el PID 0x10
+    # NO es inyector (es rpm/32, ver docs/parameters.md), y el fuel trim 0E/0D no
+    # contesta en el PCM del Viper. Por eso aqui solo miramos el O2.
+    o2s = r["o2"]
+    if not o2s.size:
         return
+    rico = 100.0 * np.mean(o2s > 0.45)
     print("--- Mezcla durante el jalon (a fondo = carga alta) ---")
-    if o2s.size:
-        rico = 100.0 * np.mean(o2s > 0.45)
-        print(f"O2 arriba: min {o2s.min():.2f} V, prom {o2s.mean():.2f} V, max {o2s.max():.2f} V "
-              f"({rico:.0f}% del tiempo rico)")
-        if o2s.mean() < 0.35:
-            print("  -> A fondo el O2 se queda BAJO (pobre). Confirma que le falta combustible en carga.")
-        elif rico > 70:
-            print("  -> A fondo el O2 se mantiene alto (rico), lo normal a plena carga.")
-        else:
-            print("  -> El O2 oscila; a plena carga uno esperaria que se quede rico (alto).")
-    if inys.size:
-        print(f"Inyector (crudo 0x10): min {inys.min():.0f}, prom {inys.mean():.0f}, max {inys.max():.0f}")
-        print("  (mas alto = mas combustible; a plena carga deberia subir y sostenerse)")
+    print(f"O2 arriba: min {o2s.min():.2f} V, prom {o2s.mean():.2f} V, max {o2s.max():.2f} V "
+          f"({rico:.0f}% del tiempo rico)")
+    if o2s.mean() < 0.35:
+        print("  -> A fondo el O2 se queda BAJO (pobre). Senal de que le falta combustible en carga.")
+    elif rico > 70:
+        print("  -> A fondo el O2 se mantiene alto (rico), lo normal a plena carga.")
+    else:
+        print("  -> El O2 oscila; a plena carga uno esperaria que se quede rico (alto).")
 
 
 def svg_dyno(series, xr, yr, titulo, ytitulo, archivo):
